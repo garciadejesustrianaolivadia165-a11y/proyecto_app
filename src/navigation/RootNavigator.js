@@ -1,46 +1,52 @@
 import React from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
+import { Cargando } from '../components';
+import { colores } from '../theme';
+import { opcionesEncabezado } from './opciones';
+import MainTabs from './MainTabs';
+import { crearProximamente } from '../screens/comun/ProximamenteScreen';
+
+// Integrante 1 - Cuenta y sesión
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegistroScreen from '../screens/auth/RegistroScreen';
 import RecuperarScreen from '../screens/auth/RecuperarScreen';
 import CambiarClaveScreen from '../screens/auth/CambiarClaveScreen';
-import { Boton } from '../screens/auth/ui';
+
+// Integrante 7 - Contenido y comunidad
+import NoticiasScreen from '../screens/contenido/NoticiasScreen';
+import NoticiaDetalleScreen from '../screens/contenido/NoticiaDetalleScreen';
+import VideosScreen from '../screens/contenido/VideosScreen';
+import VideoScreen from '../screens/contenido/VideoScreen';
+import ForoScreen from '../screens/contenido/ForoScreen';
+import PreguntaDetalleScreen from '../screens/contenido/PreguntaDetalleScreen';
+import NuevaPreguntaScreen from '../screens/contenido/NuevaPreguntaScreen';
+
+// ===== Pantallas pendientes de otros integrantes (cambiar por el import real) =====
+const ClientesScreen = crearProximamente('Clientes', 'Integrante 2', 'people-outline');
+const ProductosScreen = crearProximamente('Productos', 'Integrante 2', 'cube-outline');
+const PerfilScreen = crearProximamente('Perfil y foto', 'Integrante 6', 'person-circle-outline');
 
 const Stack = createNativeStackNavigator();
 
-// Placeholder: el integrante 7 lo reemplaza por los Tabs reales (Inicio, Facturas, Nueva, ...).
-function InicioTemporal({ navigation }) {
-  const { usuario, logout } = useAuth();
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
-      <Text style={{ fontSize: 20, marginBottom: 16 }}>Hola, {usuario?.nombre ?? 'usuario'}</Text>
-      <Boton titulo="Cambiar clave" onPress={() => navigation.navigate('CambiarClave')} />
-      <Boton titulo="Cerrar sesión" secundario onPress={logout} />
-    </View>
-  );
-}
+const temaNavegacion = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary: colores.primario, background: colores.fondo },
+};
 
 export default function RootNavigator() {
   const { token, cargando, debeCambiarClave } = useAuth();
 
-  if (cargando) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (cargando) return <Cargando texto="Iniciando..." />;
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator>
+    <NavigationContainer theme={temaNavegacion}>
+      <Stack.Navigator screenOptions={opcionesEncabezado}>
         {!token ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Registro" component={RegistroScreen} options={{ title: 'Registro' }} />
+            <Stack.Screen name="Registro" component={RegistroScreen} options={{ title: 'Crear cuenta' }} />
             <Stack.Screen name="Recuperar" component={RecuperarScreen} options={{ title: 'Recuperar clave' }} />
           </>
         ) : debeCambiarClave ? (
@@ -49,10 +55,25 @@ export default function RootNavigator() {
           </Stack.Screen>
         ) : (
           <>
-            <Stack.Screen name="Inicio" component={InicioTemporal} />
+            {/* Tabs inferiores: Inicio, Facturas, Nueva, Catálogo, Más */}
+            <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
+
+            {/* Pantallas que se abren encima de los tabs. Cada integrante agrega aquí las suyas
+                (detalle de factura, mapa, formulario de cliente, etc.). */}
             <Stack.Screen name="CambiarClave" options={{ title: 'Cambiar clave' }}>
               {(props) => <CambiarClaveScreen {...props} />}
             </Stack.Screen>
+            <Stack.Screen name="Clientes" component={ClientesScreen} />
+            <Stack.Screen name="Productos" component={ProductosScreen} />
+            <Stack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Mi perfil' }} />
+
+            <Stack.Screen name="Noticias" component={NoticiasScreen} />
+            <Stack.Screen name="NoticiaDetalle" component={NoticiaDetalleScreen} options={{ title: 'Noticia' }} />
+            <Stack.Screen name="Videos" component={VideosScreen} />
+            <Stack.Screen name="Video" component={VideoScreen} options={({ route }) => ({ title: route.params?.video?.nombre ?? 'Video' })} />
+            <Stack.Screen name="Foro" component={ForoScreen} />
+            <Stack.Screen name="Pregunta" component={PreguntaDetalleScreen} options={{ title: 'Pregunta' }} />
+            <Stack.Screen name="NuevaPregunta" component={NuevaPreguntaScreen} options={{ title: 'Preguntar' }} />
           </>
         )}
       </Stack.Navigator>
