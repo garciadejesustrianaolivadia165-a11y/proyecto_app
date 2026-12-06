@@ -7,11 +7,10 @@ import { opcionesEncabezado } from './opciones';
 import { crearProximamente } from '../screens/comun/ProximamenteScreen';
 import CatalogoScreen from '../screens/menu/CatalogoScreen';
 import MasScreen from '../screens/menu/MasScreen';
-
+import DashboardScreen from '../screens/dashboard/DashboardScreen';
 // ===== Pantallas de cada integrante =====
 // Cuando tu pantalla esté lista, cambia la línea de abajo por tu import real. Ejemplo:
 //   import DashboardScreen from '../screens/dashboard/DashboardScreen';
-const DashboardScreen = crearProximamente('Inicio / Dashboard', 'Integrante 5', 'stats-chart-outline');
 const FacturasScreen = crearProximamente('Mis facturas', 'Integrante 4', 'receipt-outline');
 const NuevaFacturaScreen = crearProximamente('Nueva factura', 'Integrante 3', 'add-circle-outline');
 
