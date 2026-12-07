@@ -1,20 +1,14 @@
 import React from 'react';
-import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Pantalla, Tarjeta } from '../../components';
+import { Avatar, Hero, IconoAccion, Tarjeta } from '../../components';
 import { useAuth } from '../../context/AuthContext';
-import { colores, espacio, radio, tipografia } from '../../theme';
+import { colores, espacio, radio, sombra, tipografia } from '../../theme';
 
-// Tab "Más": perfil, contenido (noticias, videos, foro) y cuenta.
+// Tab "Más": encabezado morado con el perfil, accesos rápidos y opciones de cuenta.
 export default function MasScreen({ navigation }) {
   const { usuario, logout } = useAuth();
   const nombre = [usuario?.nombre, usuario?.apellido].filter(Boolean).join(' ') || 'Usuario';
-  const iniciales = nombre
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   const confirmarSalida = () =>
     Alert.alert('Cerrar sesión', '¿Seguro que deseas salir?', [
@@ -23,35 +17,38 @@ export default function MasScreen({ navigation }) {
     ]);
 
   return (
-    <Pantalla>
-      <Tarjeta onPress={() => navigation.navigate('Perfil')} style={s.perfil}>
-        {usuario?.foto_url ? (
-          <Image source={{ uri: usuario.foto_url }} style={s.avatar} />
-        ) : (
-          <View style={[s.avatar, s.avatarIniciales]}>
-            <Text style={s.iniciales}>{iniciales}</Text>
+    <ScrollView style={s.raiz} contentContainerStyle={{ paddingBottom: espacio.xxl }}>
+      <Hero style={s.hero}>
+        <View style={s.filaPerfil}>
+          <Avatar nombre={nombre} foto={usuario?.foto_url} tamano={52} borde />
+          <View style={{ flex: 1 }}>
+            <Text style={s.hola}>Hola,</Text>
+            <Text style={s.nombre} numberOfLines={1}>{nombre}</Text>
           </View>
-        )}
-        <View style={{ flex: 1 }}>
-          <Text style={tipografia.subtitulo}>{nombre}</Text>
-          <Text style={tipografia.pequeno}>{usuario?.correo}</Text>
+          <TouchableOpacity style={s.botonCirculo} onPress={() => navigation.navigate('Perfil')} accessibilityLabel="Mi perfil">
+            <Ionicons name="settings-outline" size={20} color="#fff" />
+          </TouchableOpacity>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={colores.placeholder} />
-      </Tarjeta>
+        <Text style={s.correo}>{usuario?.correo}</Text>
+      </Hero>
 
-      <Text style={s.seccion}>Comunidad</Text>
-      <Tarjeta style={s.grupo}>
-        <Item icono="newspaper-outline" texto="Noticias" onPress={() => navigation.navigate('Noticias')} />
-        <Item icono="play-circle-outline" texto="Videos" onPress={() => navigation.navigate('Videos')} />
-        <Item icono="chatbubbles-outline" texto="Foro" onPress={() => navigation.navigate('Foro')} ultimo />
-      </Tarjeta>
+      {/* Tarjeta blanca flotante con accesos rápidos (como Top Up / Send / Request / History) */}
+      <View style={s.accesos}>
+        <IconoAccion icono="newspaper-outline" texto="Noticias" onPress={() => navigation.navigate('Noticias')} />
+        <IconoAccion icono="play-circle-outline" texto="Videos" onPress={() => navigation.navigate('Videos')} />
+        <IconoAccion icono="chatbubbles-outline" texto="Foro" onPress={() => navigation.navigate('Foro')} />
+        <IconoAccion icono="person-outline" texto="Perfil" onPress={() => navigation.navigate('Perfil')} />
+      </View>
 
-      <Text style={s.seccion}>Cuenta</Text>
-      <Tarjeta style={s.grupo}>
-        <Item icono="key-outline" texto="Cambiar clave" onPress={() => navigation.navigate('CambiarClave')} />
-        <Item icono="log-out-outline" texto="Cerrar sesión" onPress={confirmarSalida} peligro ultimo />
-      </Tarjeta>
-    </Pantalla>
+      <View style={s.cuerpo}>
+        <Text style={s.seccion}>Mi cuenta</Text>
+        <Tarjeta style={s.grupo}>
+          <Item icono="person-circle-outline" texto="Mi perfil y foto" onPress={() => navigation.navigate('Perfil')} />
+          <Item icono="key-outline" texto="Cambiar clave" onPress={() => navigation.navigate('CambiarClave')} />
+          <Item icono="log-out-outline" texto="Cerrar sesión" onPress={confirmarSalida} peligro ultimo />
+        </Tarjeta>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -59,7 +56,9 @@ function Item({ icono, texto, onPress, peligro, ultimo }) {
   const color = peligro ? colores.error : colores.primario;
   return (
     <TouchableOpacity style={[s.item, !ultimo && s.itemBorde]} onPress={onPress}>
-      <Ionicons name={icono} size={22} color={color} />
+      <View style={[s.itemIcono, { backgroundColor: peligro ? colores.errorFondo : colores.primarioSuave }]}>
+        <Ionicons name={icono} size={20} color={color} />
+      </View>
       <Text style={[s.itemTxt, peligro && { color }]}>{texto}</Text>
       {!peligro && <Ionicons name="chevron-forward" size={18} color={colores.placeholder} />}
     </TouchableOpacity>
@@ -67,13 +66,35 @@ function Item({ icono, texto, onPress, peligro, ultimo }) {
 }
 
 const s = StyleSheet.create({
-  perfil: { flexDirection: 'row', alignItems: 'center', gap: espacio.md },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colores.borde },
-  avatarIniciales: { backgroundColor: colores.primario, alignItems: 'center', justifyContent: 'center' },
-  iniciales: { color: '#fff', fontSize: 20, fontWeight: '700' },
-  seccion: { ...tipografia.etiqueta, textTransform: 'uppercase', marginTop: espacio.md, marginBottom: espacio.sm, marginLeft: espacio.xs },
-  grupo: { paddingVertical: 0 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, paddingVertical: espacio.lg },
+  raiz: { flex: 1, backgroundColor: colores.fondo },
+  hero: { paddingBottom: 70 },
+  filaPerfil: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, marginTop: espacio.sm },
+  hola: { color: 'rgba(255,255,255,0.75)', fontSize: 14 },
+  nombre: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  correo: { color: 'rgba(255,255,255,0.75)', marginTop: espacio.md, fontSize: 14 },
+  botonCirculo: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accesos: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: colores.superficie,
+    marginHorizontal: espacio.xl,
+    marginTop: -48,
+    paddingVertical: espacio.lg,
+    borderRadius: radio.lg,
+    ...sombra,
+  },
+  cuerpo: { paddingHorizontal: espacio.xl, paddingTop: espacio.xl },
+  seccion: { ...tipografia.etiqueta, marginBottom: espacio.md },
+  grupo: { paddingVertical: espacio.xs },
+  item: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, paddingVertical: espacio.md },
   itemBorde: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colores.borde },
-  itemTxt: { flex: 1, fontSize: 16, color: colores.texto },
+  itemIcono: { width: 40, height: 40, borderRadius: radio.sm, alignItems: 'center', justifyContent: 'center' },
+  itemTxt: { flex: 1, fontSize: 15, fontWeight: '600', color: colores.texto },
 });

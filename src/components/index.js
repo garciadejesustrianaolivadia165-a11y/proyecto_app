@@ -7,3 +7,6 @@ export { default as Vacio } from './Vacio';
 export { default as Tarjeta } from './Tarjeta';
 export { default as Pantalla } from './Pantalla';
 export { default as Encabezado } from './Encabezado';
+export { default as Hero } from './Hero';
+export { default as IconoAccion } from './IconoAccion';
+export { default as Avatar } from './Avatar';

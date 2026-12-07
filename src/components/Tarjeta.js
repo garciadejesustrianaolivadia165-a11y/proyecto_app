@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { colores, espacio, radio, sombra } from '../theme';
 
-// Contenedor blanco con borde redondeado. Si recibe onPress, se puede tocar.
+// Contenedor blanco muy redondeado con sombra suave. Si recibe onPress, se puede tocar.
 export default function Tarjeta({ children, onPress, style }) {
   if (onPress) {
     return (
