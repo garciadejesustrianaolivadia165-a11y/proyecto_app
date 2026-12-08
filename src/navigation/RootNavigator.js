@@ -14,6 +14,9 @@ import RegistroScreen from '../screens/auth/RegistroScreen';
 import RecuperarScreen from '../screens/auth/RecuperarScreen';
 import CambiarClaveScreen from '../screens/auth/CambiarClaveScreen';
 
+// Perfil real integrado desde main
+import PerfilScreen from '../screens/perfil/PerfilScreen';
+
 // Integrante 7 - Contenido y comunidad
 import NoticiasScreen from '../screens/contenido/NoticiasScreen';
 import NoticiaDetalleScreen from '../screens/contenido/NoticiaDetalleScreen';
@@ -23,16 +26,19 @@ import ForoScreen from '../screens/contenido/ForoScreen';
 import PreguntaDetalleScreen from '../screens/contenido/PreguntaDetalleScreen';
 import NuevaPreguntaScreen from '../screens/contenido/NuevaPreguntaScreen';
 
-// ===== Pantallas pendientes de otros integrantes (cambiar por el import real) =====
+// Pantallas pendientes de otros integrantes
 const ClientesScreen = crearProximamente('Clientes', 'Integrante 2', 'people-outline');
 const ProductosScreen = crearProximamente('Productos', 'Integrante 2', 'cube-outline');
-const PerfilScreen = crearProximamente('Perfil y foto', 'Integrante 6', 'person-circle-outline');
 
 const Stack = createNativeStackNavigator();
 
 const temaNavegacion = {
   ...DefaultTheme,
-  colors: { ...DefaultTheme.colors, primary: colores.primario, background: colores.fondo },
+  colors: {
+    ...DefaultTheme.colors,
+    primary: colores.primario,
+    background: colores.fondo,
+  },
 };
 
 export default function RootNavigator() {
@@ -45,35 +51,76 @@ export default function RootNavigator() {
       <Stack.Navigator screenOptions={opcionesEncabezado}>
         {!token ? (
           <>
-            <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Registro" component={RegistroScreen} options={{ title: 'Crear cuenta' }} />
-            <Stack.Screen name="Recuperar" component={RecuperarScreen} options={{ title: 'Recuperar clave' }} />
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="Registro"
+              component={RegistroScreen}
+              options={{ title: 'Crear cuenta' }}
+            />
+            <Stack.Screen
+              name="Recuperar"
+              component={RecuperarScreen}
+              options={{ title: 'Recuperar clave' }}
+            />
           </>
         ) : debeCambiarClave ? (
-          <Stack.Screen name="CambiarClaveObligatorio" options={{ headerShown: false }}>
+          <Stack.Screen
+            name="CambiarClaveObligatorio"
+            options={{ headerShown: false }}
+          >
             {(props) => <CambiarClaveScreen {...props} obligatorio />}
           </Stack.Screen>
         ) : (
           <>
-            {/* Tabs inferiores: Inicio, Facturas, Nueva, Catálogo, Más */}
-            <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
+            {/* Navegación principal: Inicio, Facturas, Nueva, Catálogo y Más */}
+            <Stack.Screen
+              name="Tabs"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
 
-            {/* Pantallas que se abren encima de los tabs. Cada integrante agrega aquí las suyas
-                (detalle de factura, mapa, formulario de cliente, etc.). */}
             <Stack.Screen name="CambiarClave" options={{ title: 'Cambiar clave' }}>
               {(props) => <CambiarClaveScreen {...props} />}
             </Stack.Screen>
+
             <Stack.Screen name="Clientes" component={ClientesScreen} />
             <Stack.Screen name="Productos" component={ProductosScreen} />
-            <Stack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Mi perfil' }} />
+            <Stack.Screen
+              name="Perfil"
+              component={PerfilScreen}
+              options={{ title: 'Mi perfil' }}
+            />
 
+            {/* Integrante 7 - Contenido y comunidad */}
             <Stack.Screen name="Noticias" component={NoticiasScreen} />
-            <Stack.Screen name="NoticiaDetalle" component={NoticiaDetalleScreen} options={{ title: 'Noticia' }} />
+            <Stack.Screen
+              name="NoticiaDetalle"
+              component={NoticiaDetalleScreen}
+              options={{ title: 'Noticia' }}
+            />
             <Stack.Screen name="Videos" component={VideosScreen} />
-            <Stack.Screen name="Video" component={VideoScreen} options={({ route }) => ({ title: route.params?.video?.nombre ?? 'Video' })} />
+            <Stack.Screen
+              name="Video"
+              component={VideoScreen}
+              options={({ route }) => ({
+                title: route.params?.video?.nombre ?? 'Video',
+              })}
+            />
             <Stack.Screen name="Foro" component={ForoScreen} />
-            <Stack.Screen name="Pregunta" component={PreguntaDetalleScreen} options={{ title: 'Pregunta' }} />
-            <Stack.Screen name="NuevaPregunta" component={NuevaPreguntaScreen} options={{ title: 'Preguntar' }} />
+            <Stack.Screen
+              name="Pregunta"
+              component={PreguntaDetalleScreen}
+              options={{ title: 'Pregunta' }}
+            />
+            <Stack.Screen
+              name="NuevaPregunta"
+              component={NuevaPreguntaScreen}
+              options={{ title: 'Preguntar' }}
+            />
           </>
         )}
       </Stack.Navigator>
