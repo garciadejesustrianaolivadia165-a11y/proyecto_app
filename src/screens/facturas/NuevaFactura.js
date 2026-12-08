@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,17 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { listarProductos, listarClientes } from '../../api/emision';
+import { emitirFactura, obtenerFactura, construirCuerpo } from '../../api/facturas';
 import { calcularTotales } from '../../utils/totales';
 
 const TIPOS = [
   { codigo: '32', nombre: 'Consumo' },
   { codigo: '31', nombre: 'Crédito fiscal' },
 ];
+
+const ESTADOS_FINALES = ['aceptado', 'aceptado_obs', 'rechazado'];
 
 export default function NuevaFactura() {
   const [tipo, setTipo] = useState('32');
@@ -23,6 +27,57 @@ export default function NuevaFactura() {
   const [cantidades, setCantidades] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [ubicacion, setUbicacion] = useState(null);
+  const [errorGps, setErrorGps] = useState(null);
+  const [emitiendo, setEmitiendo] = useState(false);
+  const [errorEmision, setErrorEmision] = useState(null);
+  const [resultado, setResultado] = useState(null);
+  const intervalo = useRef(null);
+
+  function detenerConsulta() {
+    if (intervalo.current) {
+      clearInterval(intervalo.current);
+      intervalo.current = null;
+    }
+  }
+
+  async function obtenerUbicacion() {
+    setErrorGps('Obteniendo ubicación...');
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setUbicacion(null);
+        setErrorGps('Se necesita el permiso de ubicación para emitir la factura.');
+        return;
+      }
+
+      const espera = new Promise((_, rechazar) =>
+        setTimeout(() => rechazar(new Error('tiempo agotado')), 10000)
+      );
+
+      let pos;
+      try {
+        pos = await Promise.race([
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }),
+          espera,
+        ]);
+      } catch (e) {
+        pos = await Location.getLastKnownPositionAsync();
+        if (!pos) throw e;
+      }
+
+      setUbicacion({
+        latitud: pos.coords.latitude,
+        longitud: pos.coords.longitude,
+      });
+      setErrorGps(null);
+    } catch (e) {
+      setUbicacion(null);
+      setErrorGps('No se pudo obtener la ubicación: ' + e.message);
+    }
+  }
 
   useEffect(() => {
     async function cargar() {
@@ -35,12 +90,14 @@ export default function NuevaFactura() {
           setClientes(rc.data.clientes ?? []);
         }
       } catch (e) {
-        setError(e.message);
+        setError(e.response?.data?.error ?? e.message);
       } finally {
         setCargando(false);
       }
     }
     cargar();
+    obtenerUbicacion();
+    return detenerConsulta;
   }, []);
 
   function cambiar(id, delta) {
@@ -58,15 +115,61 @@ export default function NuevaFactura() {
   const clientesDisponibles =
     tipo === '31' ? clientes.filter((c) => c.rnc) : clientes;
 
-  const items = productos
+  const lineas = productos
     .filter((p) => (cantidades[p.id] || 0) > 0)
-    .map((p) => ({
-      cantidad: cantidades[p.id],
-      precio_unitario: p.precio,
-      tasa_itbis: p.tasa_itbis,
-    }));
+    .map((p) => ({ producto: p, cantidad: cantidades[p.id] }));
+
+  const items = lineas.map((l) => ({
+    cantidad: l.cantidad,
+    precio_unitario: l.producto.precio,
+    tasa_itbis: l.producto.tasa_itbis,
+  }));
 
   const totales = calcularTotales(items);
+
+  let motivoBloqueo = null;
+  if (lineas.length === 0) motivoBloqueo = 'Agrega al menos un producto.';
+  else if (tipo === '31' && !cliente) motivoBloqueo = 'El tipo 31 exige elegir un cliente con RNC.';
+  else if (!ubicacion) motivoBloqueo = 'Falta la ubicación del teléfono.';
+
+  function iniciarConsulta(id) {
+    detenerConsulta();
+    intervalo.current = setInterval(async () => {
+      try {
+        const res = await obtenerFactura(id);
+        const f = res.data.factura;
+        if (f) {
+          setResultado(f);
+          if (ESTADOS_FINALES.includes(f.estado_dgii)) detenerConsulta();
+        }
+      } catch (e) {
+        detenerConsulta();
+        setErrorEmision(e.response?.data?.error ?? e.message);
+      }
+    }, 3000);
+  }
+
+  async function emitir() {
+    if (emitiendo || motivoBloqueo) return;
+    setEmitiendo(true);
+    setErrorEmision(null);
+    setResultado(null);
+    try {
+      const cuerpo = construirCuerpo({ tipo, cliente, lineas, ubicacion });
+      const res = await emitirFactura(cuerpo);
+      if (!res.data.ok) {
+        setErrorEmision(res.data.error);
+      } else {
+        const f = res.data.factura;
+        setResultado(f);
+        if (!ESTADOS_FINALES.includes(f.estado_dgii)) iniciarConsulta(f.id);
+      }
+    } catch (e) {
+      setErrorEmision(e.response?.data?.error ?? e.message);
+    } finally {
+      setEmitiendo(false);
+    }
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor}>
@@ -146,17 +249,57 @@ export default function NuevaFactura() {
         </View>
       ))}
 
+      <Text style={[styles.etiqueta, { marginTop: 20 }]}>Ubicación</Text>
+      {ubicacion && (
+        <Text>
+          Lat {ubicacion.latitud.toFixed(5)}, Lon {ubicacion.longitud.toFixed(5)}
+        </Text>
+      )}
+      {errorGps && <Text style={styles.aviso}>{errorGps}</Text>}
+      <TouchableOpacity style={[styles.cliente, { marginTop: 8 }]} onPress={obtenerUbicacion}>
+        <Text style={styles.texto}>Actualizar ubicación</Text>
+      </TouchableOpacity>
+
       <View style={styles.totales}>
         <Text>Subtotal: RD$ {totales.subtotal}</Text>
         <Text>ITBIS: RD$ {totales.itbis}</Text>
         <Text style={styles.total}>Total: RD$ {totales.total}</Text>
       </View>
+
+      {motivoBloqueo && <Text style={styles.aviso}>{motivoBloqueo}</Text>}
+
+      <TouchableOpacity
+        style={[styles.emitir, (emitiendo || motivoBloqueo) && styles.emitirOff]}
+        onPress={emitir}
+        disabled={emitiendo || !!motivoBloqueo}
+      >
+        {emitiendo ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.textoActivo}>Emitir factura</Text>
+        )}
+      </TouchableOpacity>
+
+      {errorEmision && <Text style={styles.aviso}>{errorEmision}</Text>}
+
+      {resultado && (
+        <View style={styles.resultado}>
+          <Text style={styles.nombre}>Resultado DGII</Text>
+          <Text>e-NCF: {resultado.ncf}</Text>
+          <Text>Estado: {resultado.estado_dgii}</Text>
+          <Text>Total: RD$ {resultado.total}</Text>
+          {resultado.mensaje_dgii ? <Text>Mensaje: {resultado.mensaje_dgii}</Text> : null}
+          {!ESTADOS_FINALES.includes(resultado.estado_dgii) && (
+            <Text>Consultando el estado cada 3 segundos...</Text>
+          )}
+        </View>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { padding: 16, paddingTop: 48 },
+  contenedor: { padding: 16, paddingTop: 48, paddingBottom: 48 },
   titulo: { fontSize: 22, fontWeight: 'bold', marginBottom: 16 },
   etiqueta: { fontSize: 14, marginBottom: 8 },
   fila: { flexDirection: 'row', gap: 8 },
@@ -193,4 +336,13 @@ const styles = StyleSheet.create({
   cantidad: { width: 36, textAlign: 'center', fontSize: 16 },
   totales: { marginTop: 20, padding: 12, backgroundColor: '#f1f3f4', borderRadius: 8 },
   total: { fontWeight: 'bold', fontSize: 18, marginTop: 4 },
+  emitir: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 8,
+    backgroundColor: '#188038',
+    alignItems: 'center',
+  },
+  emitirOff: { backgroundColor: '#9aa0a6' },
+  resultado: { marginTop: 16, padding: 12, backgroundColor: '#e6f4ea', borderRadius: 8 },
 });
