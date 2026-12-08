@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
+import { listarProductos } from '../../api/emision';
+import { calcularTotales } from '../../utils/totales';
 
 const TIPOS = [
   { codigo: '32', nombre: 'Consumo' },
@@ -8,9 +17,45 @@ const TIPOS = [
 
 export default function NuevaFactura() {
   const [tipo, setTipo] = useState('32');
+  const [productos, setProductos] = useState([]);
+  const [cantidades, setCantidades] = useState({});
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const res = await listarProductos();
+        if (!res.data.ok) setError(res.data.error);
+        else setProductos(res.data.productos ?? []);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setCargando(false);
+      }
+    }
+    cargar();
+  }, []);
+
+  function cambiar(id, delta) {
+    setCantidades((prev) => {
+      const nueva = Math.max(0, (prev[id] || 0) + delta);
+      return { ...prev, [id]: nueva };
+    });
+  }
+
+  const items = productos
+    .filter((p) => (cantidades[p.id] || 0) > 0)
+    .map((p) => ({
+      cantidad: cantidades[p.id],
+      precio_unitario: p.precio,
+      tasa_itbis: p.tasa_itbis,
+    }));
+
+  const totales = calcularTotales(items);
 
   return (
-    <View style={styles.contenedor}>
+    <ScrollView contentContainerStyle={styles.contenedor}>
       <Text style={styles.titulo}>Nueva factura</Text>
 
       <Text style={styles.etiqueta}>Tipo de factura</Text>
@@ -31,12 +76,44 @@ export default function NuevaFactura() {
       {tipo === '31' && (
         <Text style={styles.aviso}>El tipo 31 exige un cliente con RNC.</Text>
       )}
-    </View>
+
+      <Text style={[styles.etiqueta, { marginTop: 20 }]}>Productos</Text>
+
+      {cargando && <ActivityIndicator size="large" />}
+      {error && <Text style={styles.aviso}>{error}</Text>}
+      {!cargando && !error && productos.length === 0 && (
+        <Text>No hay registros</Text>
+      )}
+
+      {productos.map((p) => (
+        <View key={p.id} style={styles.producto}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nombre}>{p.nombre}</Text>
+            <Text>
+              RD$ {p.precio} · ITBIS {p.tasa_itbis}%
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.boton} onPress={() => cambiar(p.id, -1)}>
+            <Text style={styles.textoBoton}>−</Text>
+          </TouchableOpacity>
+          <Text style={styles.cantidad}>{cantidades[p.id] || 0}</Text>
+          <TouchableOpacity style={styles.boton} onPress={() => cambiar(p.id, 1)}>
+            <Text style={styles.textoBoton}>+</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
+
+      <View style={styles.totales}>
+        <Text>Subtotal: RD$ {totales.subtotal}</Text>
+        <Text>ITBIS: RD$ {totales.itbis}</Text>
+        <Text style={styles.total}>Total: RD$ {totales.total}</Text>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, padding: 16, paddingTop: 48 },
+  contenedor: { padding: 16, paddingTop: 48 },
   titulo: { fontSize: 22, fontWeight: 'bold', marginBottom: 16 },
   etiqueta: { fontSize: 14, marginBottom: 8 },
   fila: { flexDirection: 'row', gap: 8 },
@@ -45,4 +122,24 @@ const styles = StyleSheet.create({
   texto: { color: '#333' },
   textoActivo: { color: '#fff' },
   aviso: { marginTop: 12, color: '#b00020' },
+  producto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: '#ddd',
+  },
+  nombre: { fontWeight: 'bold' },
+  boton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#1a73e8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoBoton: { color: '#fff', fontSize: 20 },
+  cantidad: { width: 36, textAlign: 'center', fontSize: 16 },
+  totales: { marginTop: 20, padding: 12, backgroundColor: '#f1f3f4', borderRadius: 8 },
+  total: { fontWeight: 'bold', fontSize: 18, marginTop: 4 },
 });
