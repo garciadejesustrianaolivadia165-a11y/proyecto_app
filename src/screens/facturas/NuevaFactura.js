@@ -32,7 +32,9 @@ export default function NuevaFactura() {
   const [emitiendo, setEmitiendo] = useState(false);
   const [errorEmision, setErrorEmision] = useState(null);
   const [resultado, setResultado] = useState(null);
+  const [espera, setEspera] = useState(0);
   const intervalo = useRef(null);
+  const pendiente = useRef(null);
 
   function detenerConsulta() {
     if (intervalo.current) {
@@ -40,6 +42,41 @@ export default function NuevaFactura() {
       intervalo.current = null;
     }
   }
+
+  // Maneja errores del API. Si es 429, inicia la espera y pausa la consulta.
+  function manejarError(e, idEnConsulta) {
+    const status = e.response?.status;
+    if (status === 429) {
+      const datos = e.response?.data;
+      const segundos =
+        Number(datos?.reintentar_en) ||
+        Number(e.response?.headers?.['retry-after']) ||
+        60;
+      detenerConsulta();
+      if (idEnConsulta) pendiente.current = idEnConsulta;
+      setErrorEmision(null);
+      setEspera(segundos);
+      return;
+    }
+    detenerConsulta();
+    setErrorEmision(e.response?.data?.error ?? e.message);
+  }
+
+  // Cuenta regresiva de la espera
+  useEffect(() => {
+    if (espera <= 0) return;
+    const t = setTimeout(() => setEspera((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [espera]);
+
+  // Al terminar la espera, retoma la consulta de estado si había una pendiente
+  useEffect(() => {
+    if (espera === 0 && pendiente.current) {
+      const id = pendiente.current;
+      pendiente.current = null;
+      iniciarConsulta(id);
+    }
+  }, [espera]);
 
   async function obtenerUbicacion() {
     setErrorGps('Obteniendo ubicación...');
@@ -51,7 +88,7 @@ export default function NuevaFactura() {
         return;
       }
 
-      const espera = new Promise((_, rechazar) =>
+      const esperaGps = new Promise((_, rechazar) =>
         setTimeout(() => rechazar(new Error('tiempo agotado')), 10000)
       );
 
@@ -61,7 +98,7 @@ export default function NuevaFactura() {
           Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
           }),
-          espera,
+          esperaGps,
         ]);
       } catch (e) {
         pos = await Location.getLastKnownPositionAsync();
@@ -143,14 +180,13 @@ export default function NuevaFactura() {
           if (ESTADOS_FINALES.includes(f.estado_dgii)) detenerConsulta();
         }
       } catch (e) {
-        detenerConsulta();
-        setErrorEmision(e.response?.data?.error ?? e.message);
+        manejarError(e, id);
       }
     }, 3000);
   }
 
   async function emitir() {
-    if (emitiendo || motivoBloqueo) return;
+    if (emitiendo || espera > 0 || motivoBloqueo) return;
     setEmitiendo(true);
     setErrorEmision(null);
     setResultado(null);
@@ -165,11 +201,13 @@ export default function NuevaFactura() {
         if (!ESTADOS_FINALES.includes(f.estado_dgii)) iniciarConsulta(f.id);
       }
     } catch (e) {
-      setErrorEmision(e.response?.data?.error ?? e.message);
+      manejarError(e, null);
     } finally {
       setEmitiendo(false);
     }
   }
+
+  const bloqueado = emitiendo || espera > 0 || !!motivoBloqueo;
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor}>
@@ -268,15 +306,23 @@ export default function NuevaFactura() {
 
       {motivoBloqueo && <Text style={styles.aviso}>{motivoBloqueo}</Text>}
 
+      {espera > 0 && (
+        <Text style={styles.aviso}>
+          Límite alcanzado, espera {espera} segundo{espera === 1 ? '' : 's'}.
+        </Text>
+      )}
+
       <TouchableOpacity
-        style={[styles.emitir, (emitiendo || motivoBloqueo) && styles.emitirOff]}
+        style={[styles.emitir, bloqueado && styles.emitirOff]}
         onPress={emitir}
-        disabled={emitiendo || !!motivoBloqueo}
+        disabled={bloqueado}
       >
         {emitiendo ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.textoActivo}>Emitir factura</Text>
+          <Text style={styles.textoActivo}>
+            {espera > 0 ? `Espera ${espera} s` : 'Emitir factura'}
+          </Text>
         )}
       </TouchableOpacity>
 
@@ -290,7 +336,11 @@ export default function NuevaFactura() {
           <Text>Total: RD$ {resultado.total}</Text>
           {resultado.mensaje_dgii ? <Text>Mensaje: {resultado.mensaje_dgii}</Text> : null}
           {!ESTADOS_FINALES.includes(resultado.estado_dgii) && (
-            <Text>Consultando el estado cada 3 segundos...</Text>
+            <Text>
+              {espera > 0
+                ? 'Consulta en pausa por el límite del API...'
+                : 'Consultando el estado cada 3 segundos...'}
+            </Text>
           )}
         </View>
       )}
