@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
-import { listarProductos } from '../../api/emision';
+import { listarProductos, listarClientes } from '../../api/emision';
 import { calcularTotales } from '../../utils/totales';
 
 const TIPOS = [
@@ -18,6 +18,8 @@ const TIPOS = [
 export default function NuevaFactura() {
   const [tipo, setTipo] = useState('32');
   const [productos, setProductos] = useState([]);
+  const [clientes, setClientes] = useState([]);
+  const [cliente, setCliente] = useState(null);
   const [cantidades, setCantidades] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -25,9 +27,13 @@ export default function NuevaFactura() {
   useEffect(() => {
     async function cargar() {
       try {
-        const res = await listarProductos();
-        if (!res.data.ok) setError(res.data.error);
-        else setProductos(res.data.productos ?? []);
+        const [rp, rc] = await Promise.all([listarProductos(), listarClientes()]);
+        if (!rp.data.ok) setError(rp.data.error);
+        else if (!rc.data.ok) setError(rc.data.error);
+        else {
+          setProductos(rp.data.productos ?? []);
+          setClientes(rc.data.clientes ?? []);
+        }
       } catch (e) {
         setError(e.message);
       } finally {
@@ -43,6 +49,14 @@ export default function NuevaFactura() {
       return { ...prev, [id]: nueva };
     });
   }
+
+  function elegirTipo(codigo) {
+    setTipo(codigo);
+    if (codigo === '31' && cliente && !cliente.rnc) setCliente(null);
+  }
+
+  const clientesDisponibles =
+    tipo === '31' ? clientes.filter((c) => c.rnc) : clientes;
 
   const items = productos
     .filter((p) => (cantidades[p.id] || 0) > 0)
@@ -64,7 +78,7 @@ export default function NuevaFactura() {
           <TouchableOpacity
             key={t.codigo}
             style={[styles.opcion, tipo === t.codigo && styles.opcionActiva]}
-            onPress={() => setTipo(t.codigo)}
+            onPress={() => elegirTipo(t.codigo)}
           >
             <Text style={tipo === t.codigo ? styles.textoActivo : styles.texto}>
               {t.codigo} - {t.nombre}
@@ -73,14 +87,43 @@ export default function NuevaFactura() {
         ))}
       </View>
 
-      {tipo === '31' && (
-        <Text style={styles.aviso}>El tipo 31 exige un cliente con RNC.</Text>
-      )}
-
-      <Text style={[styles.etiqueta, { marginTop: 20 }]}>Productos</Text>
+      <Text style={[styles.etiqueta, { marginTop: 20 }]}>
+        Cliente {tipo === '31' ? '(obligatorio, con RNC)' : '(opcional)'}
+      </Text>
 
       {cargando && <ActivityIndicator size="large" />}
       {error && <Text style={styles.aviso}>{error}</Text>}
+
+      {tipo === '32' && (
+        <TouchableOpacity
+          style={[styles.cliente, !cliente && styles.clienteActivo]}
+          onPress={() => setCliente(null)}
+        >
+          <Text style={!cliente ? styles.textoActivo : styles.texto}>
+            Consumidor final (sin cliente)
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      {!cargando && !error && clientesDisponibles.length === 0 && (
+        <Text>No hay registros</Text>
+      )}
+
+      {clientesDisponibles.map((c) => (
+        <TouchableOpacity
+          key={c.id}
+          style={[styles.cliente, cliente?.id === c.id && styles.clienteActivo]}
+          onPress={() => setCliente(c)}
+        >
+          <Text style={cliente?.id === c.id ? styles.textoActivo : styles.texto}>
+            {c.nombre}
+            {c.rnc ? ` · RNC ${c.rnc}` : ''}
+          </Text>
+        </TouchableOpacity>
+      ))}
+
+      <Text style={[styles.etiqueta, { marginTop: 20 }]}>Productos</Text>
+
       {!cargando && !error && productos.length === 0 && (
         <Text>No hay registros</Text>
       )}
@@ -122,6 +165,14 @@ const styles = StyleSheet.create({
   texto: { color: '#333' },
   textoActivo: { color: '#fff' },
   aviso: { marginTop: 12, color: '#b00020' },
+  cliente: {
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#999',
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  clienteActivo: { backgroundColor: '#1a73e8', borderColor: '#1a73e8' },
   producto: {
     flexDirection: 'row',
     alignItems: 'center',
