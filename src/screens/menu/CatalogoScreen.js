@@ -8,38 +8,57 @@ import { colores, espacio, radio, tipografia } from '../../theme';
 export default function CatalogoScreen({ navigation }) {
   return (
     <Pantalla>
-      <Opcion
-        icono="people-outline"
-        titulo="Clientes"
-        texto="Listar, buscar, crear y consultar RNC"
-        onPress={() => navigation.navigate('Clientes')}
-      />
-      <Opcion
-        icono="cube-outline"
-        titulo="Productos"
-        texto="Listar, buscar, crear y editar productos"
-        onPress={() => navigation.navigate('Productos')}
-      />
+      <Text style={s.intro}>Administra los datos que usarás al emitir tus facturas.</Text>
+      <View style={s.grid}>
+        <Mosaico
+          icono="people"
+          titulo="Clientes"
+          texto="Buscar, crear y consultar RNC"
+          onPress={() => navigation.navigate('Clientes')}
+        />
+        <Mosaico
+          icono="cube"
+          titulo="Productos"
+          texto="Precios e ITBIS"
+          color="#0E9F8B"
+          fondo="#E3F6F3"
+          onPress={() => navigation.navigate('Productos')}
+        />
+      </View>
     </Pantalla>
   );
 }
 
-function Opcion({ icono, titulo, texto, onPress }) {
+function Mosaico({ icono, titulo, texto, onPress, color = colores.primario, fondo = colores.primarioSuave }) {
   return (
-    <Tarjeta onPress={onPress} style={s.fila}>
-      <View style={s.icono}>
-        <Ionicons name={icono} size={26} color={colores.primario} />
+    <Tarjeta onPress={onPress} style={s.mosaico}>
+      <View style={[s.icono, { backgroundColor: fondo }]}>
+        <Ionicons name={icono} size={26} color={color} />
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={tipografia.subtitulo}>{titulo}</Text>
-        <Text style={tipografia.pequeno}>{texto}</Text>
+      <Text style={[tipografia.subtitulo, s.titulo]}>{titulo}</Text>
+      <Text style={tipografia.pequeno}>{texto}</Text>
+      <View style={s.flecha}>
+        <Ionicons name="arrow-forward" size={16} color={colores.primario} />
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colores.placeholder} />
     </Tarjeta>
   );
 }
 
 const s = StyleSheet.create({
-  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.md },
-  icono: { width: 48, height: 48, borderRadius: radio.md, backgroundColor: '#e7eef7', alignItems: 'center', justifyContent: 'center' },
+  intro: { color: colores.textoSuave, fontSize: 15, marginBottom: espacio.lg, lineHeight: 21 },
+  grid: { flexDirection: 'row', gap: espacio.md },
+  mosaico: { flex: 1, minHeight: 180 },
+  icono: { width: 52, height: 52, borderRadius: radio.md, alignItems: 'center', justifyContent: 'center' },
+  titulo: { marginTop: espacio.lg, marginBottom: espacio.xs },
+  flecha: {
+    position: 'absolute',
+    right: espacio.lg,
+    bottom: espacio.lg,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colores.primarioSuave,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

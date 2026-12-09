@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Boton, Campo, Cargando, MensajeError, Pantalla, Tarjeta } from '../../components';
+import { Avatar, Boton, Campo, Cargando, MensajeError, Pantalla, Tarjeta } from '../../components';
 import useCarga, { textoError } from '../../hooks/useCarga';
 import { responderPregunta, verPregunta } from '../../api/contenido';
 import { fechaHora } from '../../utils/formato';
@@ -62,9 +62,12 @@ export default function PreguntaDetalleScreen({ route }) {
           </Text>
           {(p.respuestas ?? []).map((r) => (
             <View key={r.id} style={s.respuesta}>
-              <Text style={s.autor}>{r.autor}</Text>
-              <Text style={tipografia.cuerpo}>{r.contenido}</Text>
-              <Text style={tipografia.pequeno}>{fechaHora(r.creado)}</Text>
+              <Avatar nombre={r.autor} foto={r.autor_foto_url} tamano={36} />
+              <View style={s.burbuja}>
+                <Text style={s.autor}>{r.autor}</Text>
+                <Text style={tipografia.cuerpo}>{r.contenido}</Text>
+                <Text style={tipografia.pequeno}>{fechaHora(r.creado)}</Text>
+              </View>
             </View>
           ))}
 
@@ -89,14 +92,14 @@ export default function PreguntaDetalleScreen({ route }) {
 
 const s = StyleSheet.create({
   meta: { ...tipografia.pequeno, marginTop: espacio.xs, marginBottom: espacio.md },
-  seccion: { ...tipografia.etiqueta, textTransform: 'uppercase', marginTop: espacio.lg, marginBottom: espacio.sm },
-  respuesta: {
-    borderLeftWidth: 3,
-    borderLeftColor: colores.acento,
+  seccion: { ...tipografia.etiqueta, marginTop: espacio.lg, marginBottom: espacio.md },
+  respuesta: { flexDirection: 'row', gap: espacio.sm, marginBottom: espacio.md, alignItems: 'flex-start' },
+  burbuja: {
+    flex: 1,
     backgroundColor: colores.superficie,
     padding: espacio.md,
-    marginBottom: espacio.sm,
-    borderRadius: 6,
+    borderRadius: 16,
+    borderTopLeftRadius: 4,
     gap: espacio.xs,
   },
   autor: { fontWeight: '700', color: colores.primario },

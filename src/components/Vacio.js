@@ -7,7 +7,9 @@ import { colores, espacio } from '../theme';
 export default function Vacio({ texto = 'No hay registros todavía.', icono = 'file-tray-outline', children }) {
   return (
     <View style={s.caja}>
-      <Ionicons name={icono} size={48} color={colores.placeholder} />
+      <View style={s.circulo}>
+        <Ionicons name={icono} size={40} color={colores.primario} />
+      </View>
       <Text style={s.texto}>{texto}</Text>
       {children}
     </View>
@@ -16,5 +18,6 @@ export default function Vacio({ texto = 'No hay registros todavía.', icono = 'f
 
 const s = StyleSheet.create({
   caja: { alignItems: 'center', justifyContent: 'center', padding: espacio.xxl },
-  texto: { color: colores.textoSuave, marginTop: espacio.md, textAlign: 'center', fontSize: 15 },
+  circulo: { width: 96, height: 96, borderRadius: 48, backgroundColor: colores.primarioSuave, alignItems: 'center', justifyContent: 'center' },
+  texto: { color: colores.textoSuave, marginTop: espacio.lg, textAlign: 'center', fontSize: 15, lineHeight: 22 },
 });
