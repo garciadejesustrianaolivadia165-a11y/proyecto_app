@@ -18,9 +18,12 @@
       },
       "package": "com.itla.facturacion",
       "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "CAMERA"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -41,7 +44,14 @@
           "photosPermission": "La app necesita acceso a tus fotos para elegir tu foto de perfil.",
           "cameraPermission": "La app necesita la cámara para tomar tu foto de perfil."
         }
-      ]
-    ]
+      ],
+      "expo-font",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8f119082-04db-498c-982c-4f21763a1d10"
+      }
+    }
   }
 }
