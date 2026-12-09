@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { Campo, Cargando, MensajeError, Tarjeta, Vacio } from '../../components';
+import { Avatar, Campo, Cargando, MensajeError, Tarjeta, Vacio } from '../../components';
 import { listarPreguntas } from '../../api/contenido';
 import { textoError } from '../../hooks/useCarga';
 import { fechaCorta } from '../../utils/formato';
-import { colores, espacio, radio, sombra, tipografia } from '../../theme';
+import { colores, espacio, radio, sombra, sombraPrimaria, tipografia } from '../../theme';
 
 // Foro: ver preguntas (todas o solo las de nuestra app), buscar y crear nuevas.
 export default function ForoScreen({ navigation }) {
@@ -59,7 +59,7 @@ export default function ForoScreen({ navigation }) {
   return (
     <View style={s.raiz}>
       <View style={s.filtros}>
-        <Campo placeholder="Buscar en el foro..." value={buscar} onChangeText={setBuscar} autoCapitalize="sentences" />
+        <Campo icono="search-outline" placeholder="Buscar en el foro..." value={buscar} onChangeText={setBuscar} autoCapitalize="sentences" />
         <View style={s.segmento}>
           {[
             ['todos', 'Todas'],
@@ -90,17 +90,19 @@ export default function ForoScreen({ navigation }) {
           }
           renderItem={({ item }) => (
             <Tarjeta onPress={() => navigation.navigate('Pregunta', { id: item.id, titulo: item.titulo })}>
-              <Text style={tipografia.subtitulo} numberOfLines={2}>{item.titulo}</Text>
-              <Text style={s.extracto} numberOfLines={2}>{item.contenido}</Text>
-              <View style={s.meta}>
-                <Text style={tipografia.pequeno}>
-                  {item.autor} · {fechaCorta(item.creado)}
-                </Text>
+              <View style={s.autorFila}>
+                <Avatar nombre={item.autor} foto={item.autor_foto_url} tamano={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.autor} numberOfLines={1}>{item.autor}</Text>
+                  <Text style={tipografia.pequeno}>{fechaCorta(item.creado)}</Text>
+                </View>
                 <View style={s.respuestas}>
-                  <Ionicons name="chatbubble-outline" size={14} color={colores.acento} />
+                  <Ionicons name="chatbubble-ellipses" size={14} color={colores.primario} />
                   <Text style={s.respuestasTxt}>{item.total_respuestas ?? 0}</Text>
                 </View>
               </View>
+              <Text style={tipografia.subtitulo} numberOfLines={2}>{item.titulo}</Text>
+              <Text style={s.extracto} numberOfLines={2}>{item.contenido}</Text>
             </Tarjeta>
           )}
         />
@@ -120,16 +122,17 @@ export default function ForoScreen({ navigation }) {
 const s = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: colores.fondo },
   filtros: { paddingHorizontal: espacio.lg, paddingTop: espacio.lg },
-  segmento: { flexDirection: 'row', backgroundColor: colores.borde, borderRadius: radio.md, padding: 3 },
-  opcion: { flex: 1, paddingVertical: espacio.sm, borderRadius: radio.sm, alignItems: 'center' },
-  opcionActiva: { backgroundColor: colores.superficie, ...sombra },
-  opcionTxt: { color: colores.textoSuave, fontWeight: '600' },
-  opcionTxtActiva: { color: colores.primario },
+  segmento: { flexDirection: 'row', backgroundColor: colores.superficie, borderRadius: radio.pill, padding: 4, ...sombra },
+  opcion: { flex: 1, paddingVertical: espacio.sm + 2, borderRadius: radio.pill, alignItems: 'center' },
+  opcionActiva: { backgroundColor: colores.primario },
+  opcionTxt: { color: colores.textoSuave, fontWeight: '700' },
+  opcionTxtActiva: { color: colores.textoInverso },
+  autorFila: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, marginBottom: espacio.md },
+  autor: { fontWeight: '700', color: colores.texto, fontSize: 14 },
   contenido: { padding: espacio.lg, paddingBottom: 100 },
   extracto: { color: colores.textoSuave, marginTop: espacio.xs, fontSize: 14 },
-  meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: espacio.sm },
-  respuestas: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  respuestasTxt: { color: colores.acento, fontWeight: '700' },
+  respuestas: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colores.primarioSuave, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radio.pill },
+  respuestasTxt: { color: colores.primario, fontWeight: '700', fontSize: 13 },
   fab: {
     position: 'absolute',
     right: espacio.xl,
@@ -140,7 +143,6 @@ const s = StyleSheet.create({
     backgroundColor: colores.primario,
     alignItems: 'center',
     justifyContent: 'center',
-    ...sombra,
-    elevation: 5,
+    ...sombraPrimaria,
   },
 });

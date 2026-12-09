@@ -22,11 +22,15 @@ export const Banner = ({ texto, tipo = 'error' }) => (
 );
 
 export const s = StyleSheet.create({
-  pantalla: { flexGrow: 1, justifyContent: 'center', padding: espacio.xl, backgroundColor: colores.fondo },
-  titulo: { ...tipografia.titulo, fontSize: 26, color: colores.primario, marginBottom: espacio.xs },
+  pantalla: { flexGrow: 1, padding: espacio.xl, backgroundColor: colores.superficie },
+  titulo: { ...tipografia.titulo, fontSize: 24, fontWeight: '800', marginBottom: espacio.xs },
   sub: { color: colores.textoSuave, marginBottom: espacio.xl, fontSize: 15 },
   clave: {
-    fontSize: 22,
+    backgroundColor: colores.primarioSuave,
+    paddingVertical: espacio.lg,
+    borderRadius: 14,
+    overflow: 'hidden',
+    fontSize: 24,
     fontWeight: '700',
     letterSpacing: 2,
     textAlign: 'center',

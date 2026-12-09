@@ -1,18 +1,15 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, sombra } from '../theme';
+import { colores, sombraPrimaria } from '../theme';
 import { opcionesEncabezado } from './opciones';
-import { crearProximamente } from '../screens/comun/ProximamenteScreen';
 import CatalogoScreen from '../screens/menu/CatalogoScreen';
 import MasScreen from '../screens/menu/MasScreen';
 import DashboardScreen from '../screens/dashboard/DashboardScreen';
 // ===== Pantallas de cada integrante =====
-// Cuando tu pantalla esté lista, cambia la línea de abajo por tu import real. Ejemplo:
-//   import DashboardScreen from '../screens/dashboard/DashboardScreen';
-const FacturasScreen = crearProximamente('Mis facturas', 'Integrante 4', 'receipt-outline');
-const NuevaFacturaScreen = crearProximamente('Nueva factura', 'Integrante 3', 'add-circle-outline');
+import FacturasScreen from '../screens/facturas/MisFacturasScreen'; // Integrante 4
+import NuevaFacturaScreen from '../screens/facturas/NuevaFactura'; // Integrante 3
 
 const Tab = createBottomTabNavigator();
 
@@ -29,8 +26,19 @@ export default function MainTabs() {
       screenOptions={({ route }) => ({
         ...opcionesEncabezado,
         tabBarActiveTintColor: colores.primario,
-        tabBarInactiveTintColor: colores.placeholder,
-        tabBarStyle: { height: 62, paddingBottom: 8, paddingTop: 6 },
+        tabBarInactiveTintColor: '#B5B4C7',
+        tabBarStyle: {
+          height: 68,
+          paddingBottom: 10,
+          paddingTop: 8,
+          borderTopWidth: 0,
+          backgroundColor: colores.superficie,
+          elevation: 12,
+          shadowColor: '#2A0A6B',
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -2 },
+        },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarIcon: ({ focused, color, size }) => {
           const par = iconos[route.name];
@@ -39,7 +47,25 @@ export default function MainTabs() {
       })}
     >
       <Tab.Screen name="Inicio" component={DashboardScreen} />
-      <Tab.Screen name="Facturas" component={FacturasScreen} options={{ title: 'Mis facturas', tabBarLabel: 'Facturas' }} />
+      <Tab.Screen
+        name="Facturas"
+        component={FacturasScreen}
+        options={({ navigation }) => ({
+          title: 'Mis facturas',
+          tabBarLabel: 'Facturas',
+          // Acceso al mapa de facturas (Integrante 4)
+          headerRight: () => (
+            <Pressable
+              onPress={() => navigation.navigate('MapaFacturas')}
+              hitSlop={10}
+              style={{ marginRight: 16 }}
+              accessibilityLabel="Ver mapa de facturas"
+            >
+              <Ionicons name="map-outline" size={24} color={colores.primario} />
+            </Pressable>
+          ),
+        })}
+      />
       <Tab.Screen
         name="Nueva"
         component={NuevaFacturaScreen}
@@ -55,24 +81,23 @@ export default function MainTabs() {
         }}
       />
       <Tab.Screen name="Catalogo" component={CatalogoScreen} options={{ title: 'Clientes y productos', tabBarLabel: 'Catálogo' }} />
-      <Tab.Screen name="Mas" component={MasScreen} options={{ title: 'Más', tabBarLabel: 'Más' }} />
+      <Tab.Screen name="Mas" component={MasScreen} options={{ headerShown: false, tabBarLabel: 'Más' }} />
     </Tab.Navigator>
   );
 }
 
 const s = StyleSheet.create({
   central: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: colores.primario,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -18,
-    borderWidth: 3,
-    borderColor: '#fff',
-    ...sombra,
-    elevation: 4,
+    marginTop: -30,
+    borderWidth: 4,
+    borderColor: colores.fondo,
+    ...sombraPrimaria,
   },
-  centralActivo: { backgroundColor: colores.acento },
+  centralActivo: { backgroundColor: colores.primarioOscuro },
 });
