@@ -1,4 +1,4 @@
-# E-CONTROL
+# Facturación Electronica
 
 Aplicación móvil desarrollada con **React Native** y **Expo** como parte del proyecto académico del ITLA. La aplicación permite gestionar el flujo de facturación electrónica desde un dispositivo móvil y consumir los servicios de una API REST.
 
