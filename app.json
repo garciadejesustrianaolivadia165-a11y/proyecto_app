@@ -28,7 +28,20 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "La app usa tu ubicación para registrarla al emitir una factura y mostrar tus facturas en el mapa."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "La app necesita acceso a tus fotos para elegir tu foto de perfil.",
+          "cameraPermission": "La app necesita la cámara para tomar tu foto de perfil."
+        }
+      ]
     ]
   }
 }

@@ -1,18 +1,15 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, sombraPrimaria } from '../theme';
 import { opcionesEncabezado } from './opciones';
-import { crearProximamente } from '../screens/comun/ProximamenteScreen';
 import CatalogoScreen from '../screens/menu/CatalogoScreen';
 import MasScreen from '../screens/menu/MasScreen';
 import DashboardScreen from '../screens/dashboard/DashboardScreen';
 // ===== Pantallas de cada integrante =====
-// Cuando tu pantalla esté lista, cambia la línea de abajo por tu import real. Ejemplo:
-//   import DashboardScreen from '../screens/dashboard/DashboardScreen';
-const FacturasScreen = crearProximamente('Mis facturas', 'Integrante 4', 'receipt-outline');
-const NuevaFacturaScreen = crearProximamente('Nueva factura', 'Integrante 3', 'add-circle-outline');
+import FacturasScreen from '../screens/facturas/MisFacturasScreen'; // Integrante 4
+import NuevaFacturaScreen from '../screens/facturas/NuevaFactura'; // Integrante 3
 
 const Tab = createBottomTabNavigator();
 
@@ -50,7 +47,25 @@ export default function MainTabs() {
       })}
     >
       <Tab.Screen name="Inicio" component={DashboardScreen} />
-      <Tab.Screen name="Facturas" component={FacturasScreen} options={{ title: 'Mis facturas', tabBarLabel: 'Facturas' }} />
+      <Tab.Screen
+        name="Facturas"
+        component={FacturasScreen}
+        options={({ navigation }) => ({
+          title: 'Mis facturas',
+          tabBarLabel: 'Facturas',
+          // Acceso al mapa de facturas (Integrante 4)
+          headerRight: () => (
+            <Pressable
+              onPress={() => navigation.navigate('MapaFacturas')}
+              hitSlop={10}
+              style={{ marginRight: 16 }}
+              accessibilityLabel="Ver mapa de facturas"
+            >
+              <Ionicons name="map-outline" size={24} color={colores.primario} />
+            </Pressable>
+          ),
+        })}
+      />
       <Tab.Screen
         name="Nueva"
         component={NuevaFacturaScreen}
