@@ -33,6 +33,10 @@ import ConsultaRncScreen from '../screens/clientes/ConsultaRncScreen';
 import ProductosScreen from '../screens/productos/ProductosScreen';
 import ProductoFormScreen from '../screens/productos/ProductoFormScreen';
 
+// Integrante 4 - Mis facturas
+import DetalleFacturaScreen from '../screens/facturas/DetalleFacturaScreen';
+import MapaFacturasScreen from '../screens/facturas/MapaFacturasScreen';
+
 const Stack = createNativeStackNavigator();
 
 const temaNavegacion = {
@@ -89,6 +93,18 @@ export default function RootNavigator() {
             <Stack.Screen name="CambiarClave" options={{ title: 'Cambiar clave' }}>
               {(props) => <CambiarClaveScreen {...props} />}
             </Stack.Screen>
+
+            {/* Integrante 4 - Mis facturas (la lista está en la pestaña Facturas) */}
+            <Stack.Screen
+              name="DetalleFactura"
+              component={DetalleFacturaScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="MapaFacturas"
+              component={MapaFacturasScreen}
+              options={{ headerShown: false }}
+            />
 
             {/* Integrante 2 - Clientes y productos */}
             <Stack.Screen name="Clientes" component={ClientesScreen} />
